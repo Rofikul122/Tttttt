@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TG Earning - User Panel</title>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background:#f7f7f7; }
+    .card { background:#fff; padding:20px; margin:10px 0; border-radius:10px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+    button { padding:10px 20px; border:none; background:#4CAF50; color:white; border-radius:5px; cursor:pointer; }
+    button:hover { background:#45a049; }
+  </style>
+</head>
+<body>
+  <h2>📲 TG Earning - User Panel</h2>
+  <div class="card">
+    <p><b>Balance:</b> <span id="balance">0</span> coins</p>
+    <p><b>Tasks Done:</b> <span id="tasks">0</span></p>
+    <button onclick="dailyCheckIn()">Daily Check-in</button>
+  </div>
+
+  <div class="card">
+    <h3>Tasks</h3>
+    <div id="taskList"></div>
+  </div>
+
+  <div class="card">
+    <h3>Withdraw</h3>
+    <input type="text" id="wallet" placeholder="Enter wallet/account">
+    <input type="number" id="amount" placeholder="Amount">
+    <button onclick="withdraw()">Withdraw</button>
+  </div>
+
+  <script>
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "SENDER_ID",
+      appId: "APP_ID"
+    };
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let userId = "user123"; // Telegram থেকে আসবে
+
+    // Balance load
+    async function loadUser() {
+      const doc = await db.collection("users").doc(userId).get();
+      if (doc.exists) {
+        document.getElementById("balance").innerText = doc.data().balance;
+        document.getElementById("tasks").innerText = doc.data().tasksDone;
+      }
+    }
+
+    // Daily Check-in
+    async function dailyCheckIn() {
+      let ref = db.collection("users").doc(userId);
+      await ref.update({
+        balance: firebase.firestore.FieldValue.increment(50)
+      });
+      loadUser();
+      alert("✅ Daily bonus added!");
+    }
+
+    // Withdraw
+    async function withdraw() {
+      let amount = parseInt(document.getElementById("amount").value);
+      let wallet = document.getElementById("wallet").value;
+      if (!wallet || amount <= 0) return alert("Invalid!");
+
+      await db.collection("withdraws").add({
+        userId, wallet, amount, status: "pending"
+      });
+      alert("Withdrawal request sent!");
+    }
+
+    loadUser();
+  </script>
+</body>
+</html>
